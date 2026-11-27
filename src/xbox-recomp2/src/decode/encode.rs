@@ -66,7 +66,10 @@ pub(crate) fn encode(mnemonic: Mnemonic, operands: &[Operand]) -> Insn {
         let operand = match *operand {
             Operand::Reg(reg) => EncoderOperand::reg(reg),
             Operand::Mem { base, disp } => EncoderOperand::mem_base_disp(4, base, disp),
-            Operand::Imm(value) => EncoderOperand::imm(u64::from(value)),
+            // Sign-extend: Zydis reads immediates as 64-bit, so 0xFFFFFFFF must
+            // arrive as -1 (0xFFFF_FFFF_FFFF_FFFF) to fit a 32-bit operand.
+            // The low 32 bits are unchanged, so the instruction means the same.
+            Operand::Imm(value) => EncoderOperand::imm(i64::from(value as i32) as u64),
         };
         request = request.add_operand(operand);
     }
